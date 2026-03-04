@@ -1,0 +1,40 @@
+{
+	"name": "@smithery/otel-tui",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"bin": {
+		"otel-tui": "./bin/otel-tui.mjs"
+	},
+	"exports": {
+		".": { "types": "./src/index.ts", "default": "./src/index.ts" },
+		"./app": { "types": "./src/components/App.tsx", "default": "./src/components/App.tsx" }
+	},
+	"scripts": {
+		"start": "tsx src/cli.ts",
+		"dev": "tsx --watch src/cli.ts",
+		"check": "biome check",
+		"fmt": "biome check --write --unsafe"
+	},
+	"dependencies": {
+		"@grpc/grpc-js": "^1.12.6",
+		"@grpc/proto-loader": "^0.7.13",
+		"@inkjs/ui": "^2.0.0",
+		"asciichart": "^1.5.25",
+		"clipboardy": "^4.0.0",
+		"express": "^5.1.0",
+		"ink": "^6.0.0",
+		"pastel": "^4.0.0",
+		"protobufjs": "^7.4.0",
+		"react": "^19.1.0",
+		"zod": "^4.0.0",
+		"zustand": "^5.0.0"
+	},
+	"devDependencies": {
+		"@types/express": "^5.0.0",
+		"@types/node": "^22.15.2",
+		"@types/react": "^19.0.7",
+		"typescript": "^5.7.0",
+		"tsx": "^4.19.0"
+	}
+}
