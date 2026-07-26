@@ -48,6 +48,10 @@ export const options = z.object({
 		.describe(
 			"BetterStack ingesting host (e.g. s1775045.us-east-9.betterstackdata.com)",
 		),
+	diagnostic: z
+		.boolean()
+		.default(false)
+		.describe("Write all incoming telemetry to JSONL files for offline analysis"),
 });
 
 export default function DefaultCommand({
@@ -83,6 +87,7 @@ export default function DefaultCommand({
 			maxLogs={opts.maxLogs}
 			betterstackToken={opts.betterstackToken}
 			betterstackHost={opts.betterstackHost}
+			diagnostic={opts.diagnostic}
 		/>
 	);
 }

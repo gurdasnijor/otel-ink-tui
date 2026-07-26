@@ -3,6 +3,11 @@ import { Box, Text, useApp, useInput } from "ink";
 import { useOtelStore, otelStore } from "../store/index.js";
 import { createOtlpServer, type OtlpServer } from "../server/index.js";
 import { connectBetterStack } from "../betterstack/index.js";
+import {
+	createDiagnosticWriter,
+	wrapCallbacksForDiagnostic,
+	type DiagnosticWriter,
+} from "../diagnostic/index.js";
 import { FullScreen } from "./shared/FullScreen.js";
 import { TabBar } from "./shared/TabBar.js";
 import { CommandBar } from "./shared/CommandBar.js";
@@ -21,6 +26,7 @@ export interface AppProps {
 	maxLogs: number;
 	betterstackToken?: string;
 	betterstackHost?: string;
+	diagnostic?: boolean;
 }
 
 /**
@@ -38,7 +44,9 @@ export interface AppProps {
 export function App(props: AppProps) {
 	const { exit } = useApp();
 	const [showBanner, setShowBanner] = useState(true);
+	const [diagnosticDir, setDiagnosticDir] = useState<string | null>(null);
 	const serverRef = useRef<OtlpServer | null>(null);
+	const writerRef = useRef<DiagnosticWriter | null>(null);
 	const bsStopRef = useRef<(() => void) | null>(null);
 
 	const activePage = useOtelStore((s) => s.activePage);
@@ -64,13 +72,29 @@ export function App(props: AppProps) {
 	// Start/stop OTLP server on mount/unmount
 	useEffect(() => {
 		const store = otelStore.getState();
+		let callbacks = {
+			onSpans: store.addSpans,
+			onMetrics: store.addMetrics,
+			onLogs: store.addLogs,
+		};
+
+		if (props.diagnostic) {
+			try {
+				const writer = createDiagnosticWriter();
+				writerRef.current = writer;
+				setDiagnosticDir(writer.outputDir);
+				callbacks = wrapCallbacksForDiagnostic(writer, callbacks);
+			} catch (err) {
+				// eslint-disable-next-line no-console
+				console.error("Failed to create diagnostic writer:", err);
+			}
+		}
+
 		const server = createOtlpServer({
 			grpcPort: props.grpcPort,
 			httpPort: props.httpPort,
 			host: props.host,
-			onSpans: store.addSpans,
-			onMetrics: store.addMetrics,
-			onLogs: store.addLogs,
+			...callbacks,
 		});
 
 		serverRef.current = server;
@@ -82,8 +106,10 @@ export function App(props: AppProps) {
 		return () => {
 			server.stop().catch(() => {});
 			serverRef.current = null;
+			writerRef.current?.close();
+			writerRef.current = null;
 		};
-	}, [props.grpcPort, props.httpPort, props.host]);
+	}, [props.grpcPort, props.httpPort, props.host, props.diagnostic]);
 
 	// Connect BetterStack if token provided
 	useEffect(() => {
@@ -168,6 +194,11 @@ export function App(props: AppProps) {
 							listening on gRPC:{props.grpcPort}, HTTP:
 							{props.httpPort}
 						</Text>
+						{diagnosticDir && (
+							<Text color="yellow">
+								diagnostic: {diagnosticDir}
+							</Text>
+						)}
 					</Box>
 				</Box>
 			)}
